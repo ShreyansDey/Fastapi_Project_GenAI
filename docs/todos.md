@@ -31,17 +31,17 @@ Establish the FastAPI application, database connection, SQLAlchemy models, and A
   - [x] Settings configuration in `app/config.py` using `pydantic-settings`
   - [x] FastAPI app factory with CORS middleware in `app/main.py`
   - [x] Healthcheck route (`GET /health`)
-- [ ] Supabase & Database Models:
-  - [ ] Initialize Alembic (`uv run alembic init alembic`)
-  - [ ] Configure `alembic/env.py` to target direct `DATABASE_URL` and SQLAlchemy metadata
-  - [x] Define SQLAlchemy models in `app/database/models.py`:
+- [x] Supabase & Database Models:
+  - [x] Initialize Alembic (`uv run alembic init alembic`)
+  - [x] Configure `alembic/env.py` to target direct `DATABASE_URL` and SQLAlchemy metadata
+  - [x] Define SQLAlchemy models in `app/database/models/`:
     - `users` (linked to Supabase auth users)
     - `chat_threads` & `chat_messages`
     - `source_documents`
     - `document_chunks` (with 1536-dim vector & tsvector)
     - `message_citations`
-  - [ ] Create and run initial migration (`CREATE EXTENSION IF NOT EXISTS vector`, HNSW index, GIN index)
-  - [ ] Apply migration: `uv run alembic upgrade head`
+  - [x] Create initial migration (`CREATE EXTENSION IF NOT EXISTS vector`, HNSW index, GIN index)
+  - [x] Apply migration: `uv run alembic upgrade head`
 
 ---
 
