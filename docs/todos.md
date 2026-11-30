@@ -48,18 +48,23 @@ Establish the FastAPI application, database connection, SQLAlchemy models, and A
 ## Phase 3: Frontend Auth & Chat Shell
 Scaffold the React SPA, connect Supabase authentication, and build the initial chat UI shell.
 
-- [ ] Frontend Scaffold:
-  - [ ] Scaffold Vite React SPA with TypeScript: `pnpm create vite . --template react-ts`
-  - [ ] Install dependencies: `react-router-dom`, `@supabase/supabase-js`, `ai`, `@ai-sdk/react`
-  - [ ] Configure Tailwind CSS + shadcn/ui components
-- [ ] Supabase Auth in Frontend:
-  - [ ] Supabase client helper (`src/lib/supabase.ts`)
-  - [ ] Auth state context/hook (`useAuth`)
-  - [ ] Login & Sign-up screen (Email auth)
-  - [ ] Protected route wrapper for authenticated analysts
+- [x] Backend Auth Setup:
+  - [x] `app/database/supabase.py` — Supabase client factory (admin service role and user clients)
+  - [x] `app/auth/dependencies.py` — verify `Authorization: Bearer <supabase_jwt>`, expose `get_current_user`
+  - [x] Reject missing/expired tokens with `401 Unauthorized` before downstream processing
+  - [x] Test route `GET /auth/me` on FastAPI app
+- [x] Frontend Setup & Client Utilities:
+  - [x] Scaffold Vite + React + TypeScript + Tailwind + shadcn (`frontend/`)
+  - [x] `src/lib/env.ts` — validate `VITE_API_BASE_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`
+  - [x] `src/lib/supabase.ts` — browser Supabase client
+  - [x] `src/lib/http.ts` + `src/lib/api.ts` — fetch wrapper with automatic bearer token
+- [x] Supabase Auth in Frontend:
+  - [x] Auth state context/hook (`useAuth`)
+  - [x] Sign-in / sign-up pages (email only, no SSO)
+  - [x] Protected routes — redirect unauthenticated users to login
+  - [ ] Verify: sign up, sign in, token reaches backend on test endpoint
 - [ ] Chat UI Shell & Initial Streaming:
   - [ ] Chat layout with sidebar (conversation threads) and main chat window
-  - [ ] FastAPI backend authentication dependency (verifying Supabase JWT in `app/auth/dependencies.py`)
   - [ ] Stubbed `/chat/stream` endpoint emitting SSE events
   - [ ] Verify end-to-end connection: user logs in -> sends message -> receives streamed response
 
