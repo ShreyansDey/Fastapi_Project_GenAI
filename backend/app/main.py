@@ -1,6 +1,9 @@
-from fastapi import FastAPI
+from typing import Annotated
+
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.auth import AuthenticatedUser, get_current_user
 from app.config import settings
 
 app = FastAPI(
@@ -23,3 +26,11 @@ app.add_middleware(
 @app.get("/health")
 async def health_check() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/auth/me")
+async def get_me(
+    user: Annotated[AuthenticatedUser, Depends(get_current_user)],
+) -> AuthenticatedUser:
+    """Return the authenticated user profile from the verified JWT."""
+    return user
