@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.auth import AuthenticatedUser, get_current_user
 from app.config import settings
+from app.routers import chat_router
 
 app = FastAPI(
     title="Document Copilot API",
@@ -21,6 +22,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(chat_router)
 
 
 @app.get("/health")
