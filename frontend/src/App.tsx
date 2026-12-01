@@ -3,7 +3,7 @@ import { AuthProvider } from '@/context/AuthContext';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { SignInPage } from '@/pages/SignInPage';
 import { SignUpPage } from '@/pages/SignUpPage';
-import { HomePage } from '@/pages/HomePage';
+import { ChatPage } from '@/pages/ChatPage';
 
 export function App() {
   return (
@@ -16,7 +16,15 @@ export function App() {
             path="/"
             element={
               <ProtectedRoute>
-                <HomePage />
+                <ChatPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/chat/:threadId"
+            element={
+              <ProtectedRoute>
+                <ChatPage />
               </ProtectedRoute>
             }
           />
