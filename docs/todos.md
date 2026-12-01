@@ -62,11 +62,22 @@ Scaffold the React SPA, connect Supabase authentication, and build the initial c
   - [x] Auth state context/hook (`useAuth`)
   - [x] Sign-in / sign-up pages (email only, no SSO)
   - [x] Protected routes — redirect unauthenticated users to login
-  - [ ] Verify: sign up, sign in, token reaches backend on test endpoint
-- [ ] Chat UI Shell & Initial Streaming:
-  - [ ] Chat layout with sidebar (conversation threads) and main chat window
-  - [ ] Stubbed `/chat/stream` endpoint emitting SSE events
-  - [ ] Verify end-to-end connection: user logs in -> sends message -> receives streamed response
+  - [x] Verify: sign up, sign in, token reaches backend on test endpoint
+## Phase 3 — Chat shell (vertical slice, stubbed)
+Goal: end-to-end chat UI streaming from FastAPI, no real retrieval yet.
+
+**Backend**
+- [x] Chat thread CRUD: list threads, create thread, load message history
+- [x] `POST /chat/stream` — accepts AI SDK message format, streams a stubbed assistant reply
+- [x] Persist user + assistant messages to `chat_messages` after stream completes
+- [x] `403` when user accesses another user's thread
+
+**Frontend**
+- [x] React Router: login, chat list, chat thread routes
+- [x] AI SDK chat primitives pointed at `POST /chat/stream` with Supabase bearer token
+- [x] Thread sidebar (past conversations)
+- [x] Basic message list + input + streaming indicator
+- [ ] Verify: create thread, send message, see streamed stub response, reload and see history
 
 ---
 
