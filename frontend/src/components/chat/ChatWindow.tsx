@@ -1,3 +1,17 @@
+/**
+ * Streaming Chat Window
+ *
+ * Layman summary:
+ *   Displays the conversation messages, lets the user type a new question,
+ *   and streams the AI assistant's answer word-by-word as it arrives.
+ *
+ * Technical details:
+ *   Loads initial history via `api.getThreadMessages(threadId)`, posts new
+ *   messages to `POST /chat/stream` with the Supabase Bearer JWT, and parses
+ *   Vercel AI SDK Data Stream Protocol (`0:"<token>"\n`) chunks via
+ *   `ReadableStream`.
+ */
+
 import React, { useEffect, useRef, useState } from 'react';
 import { Send, Loader2 } from 'lucide-react';
 import { api, type ChatMessageRecord } from '@/lib/api';
