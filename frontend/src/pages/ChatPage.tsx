@@ -1,3 +1,15 @@
+/**
+ * Main Chat Workspace Page
+ *
+ * Layman summary:
+ *   Combines the left conversation sidebar with the main chat window (or a
+ *   welcome screen when no conversation is selected yet).
+ *
+ * Technical details:
+ *   Fetches `api.listThreads()`, manages thread creation/deletion state,
+ *   and synchronizes the active `threadId` URL parameter with `ChatWindow`.
+ */
+
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { MessageSquarePlus } from 'lucide-react';
