@@ -1,3 +1,17 @@
+"""Async SQLAlchemy database session management and user synchronization.
+
+Layman summary:
+    Manages the connection pool to our Postgres database so every API request
+    can safely read and write data, and makes sure any logged-in Supabase user
+    also has a matching record in our `users` table.
+
+Technical details:
+    Configures `create_async_engine` using `postgresql+psycopg://` (psycopg 3
+    async driver), exposes `async_session_factory` and the `get_db` FastAPI
+    dependency, and provides `ensure_user_exists` to prevent foreign-key
+    violations on `chat_threads.user_id`.
+"""
+
 from collections.abc import AsyncGenerator
 
 from sqlalchemy import select
@@ -9,7 +23,7 @@ from app.database.models.user import User
 
 
 def _async_database_url(url: str) -> str:
-    """Convert standard postgresql:// URL to postgresql+psycopg:// for async SQLAlchemy."""
+    """Convert standard `postgresql://` URL to `postgresql+psycopg://` for async SQLAlchemy."""
     if url.startswith("postgresql+psycopg://"):
         return url
     if url.startswith("postgresql://"):
@@ -33,13 +47,22 @@ async_session_factory = async_sessionmaker(
 
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
-    """Yield an async database session per request."""
+    """Yield an async SQLAlchemy database session per request and close it afterward."""
     async with async_session_factory() as session:
         yield session
 
 
 async def ensure_user_exists(db: AsyncSession, auth_user: AuthenticatedUser) -> User:
-    """Ensure a matching row exists in public.users for the authenticated Supabase user."""
+    """Ensure a matching row exists in `public.users` for the authenticated Supabase user.
+
+    Layman:
+        If this is the user's first time creating a chat, this creates their
+        profile row in our database so their chats can be linked to them.
+
+    Technical:
+        Queries `User` by `auth_user.id`; inserts and commits a new `User`
+        record if none is found.
+    """
     result = await db.execute(select(User).where(User.id == auth_user.id))
     user = result.scalar_one_or_none()
     if user is not None:
