@@ -1,3 +1,14 @@
+"""SQLAlchemy ORM model for conversation threads.
+
+Layman summary:
+    Represents a single chat conversation in the sidebar, owned by one user
+    and containing a list of messages.
+
+Technical details:
+    Maps to the `chat_threads` table (`id`, `user_id` FK -> `users.id`,
+    `title`, timestamps) with cascade-delete relationships to `ChatMessage`.
+"""
+
 from __future__ import annotations
 
 import uuid
