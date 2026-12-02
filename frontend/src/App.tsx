@@ -1,3 +1,15 @@
+/**
+ * Root Application Router
+ *
+ * Layman summary:
+ *   Maps browser URLs (`/login`, `/signup`, `/`, `/chat/:threadId`) to the
+ *   right page and wraps the app in the authentication provider.
+ *
+ * Technical details:
+ *   Configures `BrowserRouter`, `AuthProvider`, and `ProtectedRoute` guards
+ *   for `/` and `/chat/:threadId`, redirecting unknown paths to `/`.
+ */
+
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from '@/context/AuthContext';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
