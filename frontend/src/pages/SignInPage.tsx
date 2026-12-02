@@ -1,3 +1,15 @@
+/**
+ * Email Sign-In Page
+ *
+ * Layman summary:
+ *   The login screen where analysts enter their email and password to access
+ *   Document Copilot.
+ *
+ * Technical details:
+ *   Submits credentials to `useAuth().signInWithEmail(email, password)` and
+ *   redirects to `/` on success.
+ */
+
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
