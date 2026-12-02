@@ -1,3 +1,15 @@
+/**
+ * Email Sign-Up Page
+ *
+ * Layman summary:
+ *   The registration screen for creating a new analyst account with email
+ *   and password confirmation.
+ *
+ * Technical details:
+ *   Validates password match and minimum length client-side, then calls
+ *   `useAuth().signUpWithEmail(email, password)` and redirects to `/login`.
+ */
+
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
