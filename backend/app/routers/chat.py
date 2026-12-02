@@ -1,3 +1,17 @@
+"""Chat thread CRUD and streaming response endpoints.
+
+Layman summary:
+    Handles everything related to conversations: listing past chats, starting
+    a new chat, loading old messages, deleting a chat, and streaming the
+    assistant's reply word-by-word while saving everything to the database.
+
+Technical details:
+    Exposes `/threads` CRUD routes and `POST /chat/stream` protected by
+    `get_current_user`. Enforces strict thread ownership (`403 Forbidden` if
+    `thread.user_id != current_user.id`) and streams replies using the
+    Vercel AI SDK Data Stream Protocol (`0:"<token>"\\n`).
+"""
+
 import asyncio
 import json
 from collections.abc import AsyncGenerator
@@ -27,7 +41,15 @@ router = APIRouter(tags=["chat"])
 async def _get_owned_thread(
     db: AsyncSession, thread_id: UUID, user_id: UUID
 ) -> ChatThread:
-    """Fetch a thread and verify ownership, raising 404 or 403 otherwise."""
+    """Fetch a thread and verify ownership, raising 404 or 403 otherwise.
+
+    Layman:
+        Makes sure the requested chat exists and belongs to the logged-in user.
+
+    Technical:
+        Queries `ChatThread` by `thread_id`. Raises `HTTPException(404)` if
+        missing and `HTTPException(403)` if `thread.user_id != user_id`.
+    """
     result = await db.execute(select(ChatThread).where(ChatThread.id == thread_id))
     thread = result.scalar_one_or_none()
     if thread is None:
@@ -44,7 +66,15 @@ async def _get_owned_thread(
 
 
 def _extract_user_message_text(messages: list[dict[str, Any]]) -> str:
-    """Extract the latest user message text from AI SDK message format."""
+    """Extract the latest user message text from AI SDK message format.
+
+    Layman:
+        Pulls the plain text of the user's newest question out of the request.
+
+    Technical:
+        Supports both string `content` (AI SDK v4) and `parts` arrays containing
+        `{"type": "text", "text": "..."}` objects (AI SDK v5+).
+    """
     if not messages:
         return ""
     last = messages[-1]
@@ -66,7 +96,7 @@ async def list_threads(
     current_user: Annotated[AuthenticatedUser, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> list[ChatThread]:
-    """List all chat threads belonging to the authenticated user."""
+    """List all chat threads belonging to the authenticated user, newest first."""
     result = await db.execute(
         select(ChatThread)
         .where(ChatThread.user_id == current_user.id)
@@ -124,7 +154,18 @@ async def chat_stream(
     current_user: Annotated[AuthenticatedUser, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> StreamingResponse:
-    """Accept AI SDK message format, stream a stubbed reply, and persist messages."""
+    """Accept AI SDK message format, stream a stubbed reply, and persist messages.
+
+    Layman:
+        Saves the user's question, streams back a simulated AI answer word by
+        word, and saves the AI's answer to the database once finished.
+
+    Technical:
+        Verifies thread ownership (`403` on mismatch), inserts the user
+        `ChatMessage`, auto-titles `"New Chat"` threads from the first prompt,
+        and returns a `StreamingResponse` emitting `0:"<token>"\\n` chunks
+        with `X-Vercel-AI-Data-Stream: v1`.
+    """
     thread = await _get_owned_thread(db, payload.thread_id, current_user.id)
     user_text = _extract_user_message_text(payload.messages)
 
@@ -147,7 +188,7 @@ async def chat_stream(
     await db.commit()
 
     stub_reply = (
-        f"[Stubbed Copilot Response] You asked: \"{user_text}\". "
+        f'[Stubbed Copilot Response] You asked: "{user_text}". '
         "In Phase 5, this will stream grounded answers with citations from SEC 10-K filings."
     )
 
