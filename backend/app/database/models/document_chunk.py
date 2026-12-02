@@ -1,3 +1,15 @@
+"""SQLAlchemy ORM model for searchable document chunks and embeddings.
+
+Layman summary:
+    Stores small, searchable pieces of each 10-K filing along with their AI
+    meaning vectors (embeddings) and keyword search index.
+
+Technical details:
+    Maps to `document_chunks` with a 1536-dimensional `pgvector` HNSW-indexed
+    `embedding` column, a `TSVECTOR` GIN-indexed `search_vector` column for
+    hybrid search, and JSONB `metadata`.
+"""
+
 from __future__ import annotations
 
 import uuid
