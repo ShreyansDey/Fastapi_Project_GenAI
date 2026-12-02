@@ -1,3 +1,15 @@
+"""SQLAlchemy ORM model for individual chat messages.
+
+Layman summary:
+    Represents a single message (either from the user or the AI assistant)
+    inside a conversation thread.
+
+Technical details:
+    Maps to the `chat_messages` table (`id`, `thread_id` FK -> `chat_threads.id`,
+    `role`, `content`, optional `parts` JSONB, `created_at`) with a one-to-many
+    relationship to `MessageCitation`.
+"""
+
 from __future__ import annotations
 
 import uuid
