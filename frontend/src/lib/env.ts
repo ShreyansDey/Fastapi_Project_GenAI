@@ -1,5 +1,15 @@
-// Single source of truth for frontend environment variables.
-// Fail fast on application startup if any required environment variable is missing.
+/**
+ * Frontend Environment Configuration
+ *
+ * Layman summary:
+ *   Reads and checks the public settings (API server address and Supabase
+ *   project keys) from `frontend/.env`. If any setting is missing, the app
+ *   stops immediately with a clear error message.
+ *
+ * Technical details:
+ *   Single source of truth for Vite `import.meta.env` variables. Exports a
+ *   frozen `env` object validated at module load time via `requireEnv()`.
+ */
 
 function requireEnv(key: string, value: string | undefined): string {
   if (!value || value.trim() === '') {
