@@ -1,3 +1,16 @@
+/**
+ * Protected Route Guard
+ *
+ * Layman summary:
+ *   Blocks unauthenticated visitors from seeing private chat pages and
+ *   sends them to the `/login` screen instead.
+ *
+ * Technical details:
+ *   Reads `{ user, loading }` from `useAuth()`. Renders a loading spinner
+ *   while the session is resolving, redirects to `/login` if `user` is null,
+ *   or renders `children` when authenticated.
+ */
+
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
