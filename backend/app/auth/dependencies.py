@@ -1,3 +1,17 @@
+"""Authentication dependencies for verifying Supabase JWTs in FastAPI.
+
+Layman summary:
+    Acts like a security guard at the door of every protected API route.
+    It checks the incoming login token from the browser, asks Supabase if
+    the token is genuine and not expired, and blocks unauthorized requests
+    with a `401 Unauthorized` error.
+
+Technical details:
+    Uses `HTTPBearer(auto_error=False)` to extract `Authorization: Bearer <jwt>`,
+    validates the token via `supabase_admin.auth.get_user(token)`, and returns
+    an `AuthenticatedUser` Pydantic model.
+"""
+
 from typing import Annotated
 from uuid import UUID
 
@@ -13,7 +27,7 @@ security = HTTPBearer(auto_error=False)
 
 
 class AuthenticatedUser(BaseModel):
-    """Authenticated user representation extracted from Supabase JWT."""
+    """Authenticated user representation extracted from a verified Supabase JWT."""
 
     id: UUID
     email: EmailStr | None = None
@@ -24,8 +38,14 @@ async def get_current_user(
 ) -> AuthenticatedUser:
     """Verify the Supabase bearer JWT token and return the authenticated user.
 
-    Rejects missing, expired, or invalid tokens with HTTP 401 Unauthorized
-    before any downstream processing occurs.
+    Layman:
+        Checks that the request has a valid login token and returns who is
+        making the request. Rejects missing or expired tokens immediately.
+
+    Technical:
+        Validates `credentials.credentials` against Supabase Auth via
+        `admin_client.auth.get_user(token)`. Raises `HTTPException(401)` on
+        missing credentials, `AuthApiError`, or unexpected verification failures.
     """
     if credentials is None or not credentials.credentials:
         raise HTTPException(
