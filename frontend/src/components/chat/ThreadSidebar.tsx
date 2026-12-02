@@ -1,3 +1,15 @@
+/**
+ * Conversation Thread Sidebar
+ *
+ * Layman summary:
+ *   The left-hand panel showing all past conversations, a "New Chat" button,
+ *   delete icons on hover, and the logged-in user's email with a Sign Out button.
+ *
+ * Technical details:
+ *   Renders `ChatThread[]` links to `/chat/:threadId`, highlights the active
+ *   route via `useParams()`, and triggers `onCreateThread` / `onDeleteThread`.
+ */
+
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { MessageSquare, Plus, Trash2, LogOut } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
