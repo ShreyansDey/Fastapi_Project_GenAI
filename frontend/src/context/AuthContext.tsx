@@ -1,3 +1,16 @@
+/**
+ * Authentication Context & `useAuth` Hook
+ *
+ * Layman summary:
+ *   Keeps track of who is currently logged in across the entire React app,
+ *   and gives any component simple functions to sign in, sign up, or sign out.
+ *
+ * Technical details:
+ *   Subscribes to `supabase.auth.onAuthStateChange` and `getSession()`,
+ *   exposing `{ user, session, loading, signUpWithEmail, signInWithEmail, signOut }`
+ *   via React Context.
+ */
+
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
