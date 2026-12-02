@@ -1,3 +1,16 @@
+"""FastAPI application entry point for Document Copilot.
+
+Layman summary:
+    This is the main front door of the backend server. It sets up who is
+    allowed to talk to the API (CORS), registers all chat and auth routes,
+    and provides a simple `/health` check to confirm the server is alive.
+
+Technical details:
+    Instantiates the `FastAPI` app, attaches `CORSMiddleware` configured from
+    `settings.allowed_origins_list`, mounts `chat_router`, and exposes
+    `GET /health` and `GET /auth/me`.
+"""
+
 from typing import Annotated
 
 from fastapi import Depends, FastAPI
@@ -14,7 +27,7 @@ app = FastAPI(
     redoc_url="/redoc",
 )
 
-# Configure CORS
+# Configure CORS so the React frontend can call this API from allowed origins
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.allowed_origins_list,
@@ -28,6 +41,7 @@ app.include_router(chat_router)
 
 @app.get("/health")
 async def health_check() -> dict[str, str]:
+    """Return a simple status payload to verify the API server is running."""
     return {"status": "ok"}
 
 
@@ -35,5 +49,13 @@ async def health_check() -> dict[str, str]:
 async def get_me(
     user: Annotated[AuthenticatedUser, Depends(get_current_user)],
 ) -> AuthenticatedUser:
-    """Return the authenticated user profile from the verified JWT."""
+    """Return the authenticated user's ID and email from their verified JWT.
+
+    Layman:
+        Lets the frontend double-check that the user's login token is valid.
+
+    Technical:
+        Protected route using `Depends(get_current_user)` to validate the
+        Supabase Bearer token and serialize `AuthenticatedUser`.
+    """
     return user
