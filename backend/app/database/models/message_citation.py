@@ -1,3 +1,14 @@
+"""SQLAlchemy ORM model for grounded citations attached to AI messages.
+
+Layman summary:
+    Links each claim in an AI answer back to the exact 10-K document chunk
+    it came from, so analysts can verify every fact.
+
+Technical details:
+    Maps to `message_citations` (`message_id` FK -> `chat_messages.id`,
+    `chunk_id` FK -> `document_chunks.id`, `citation_index`, `quote`).
+"""
+
 from __future__ import annotations
 
 import uuid
