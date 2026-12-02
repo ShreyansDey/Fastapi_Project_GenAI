@@ -1,3 +1,14 @@
+"""SQLAlchemy ORM model for application users.
+
+Layman summary:
+    Represents a registered analyst in our database, linked directly to
+    their Supabase Auth account.
+
+Technical details:
+    Maps to the `users` table (`id` UUID matching `auth.users.id`, `email`,
+    timestamps) with a one-to-many relationship to `ChatThread`.
+"""
+
 from __future__ import annotations
 
 import uuid
