@@ -1,3 +1,16 @@
+"""Application configuration module for the Document Copilot backend.
+
+Layman summary:
+    This file is the single control panel for all secret keys, database URLs,
+    and server settings. If any required key is missing from `backend/.env`,
+    the server refuses to start so errors are caught immediately.
+
+Technical details:
+    Uses `pydantic-settings` (`BaseSettings`) to load and validate environment
+    variables from `backend/.env` at import time, exposing a singleton
+    `settings` instance across the entire backend.
+"""
+
 from pathlib import Path
 
 from pydantic import computed_field
@@ -8,6 +21,8 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 
 
 class Settings(BaseSettings):
+    """Validated environment settings for Supabase, Postgres, OpenAI, and CORS."""
+
     model_config = SettingsConfigDict(
         env_file=BACKEND_DIR / ".env",
         env_file_encoding="utf-8",
@@ -28,11 +43,14 @@ class Settings(BaseSettings):
     OPENAI_EMBEDDING_DIMENSIONS: int = 1536
 
     # --- Server / CORS ---
-    ALLOWED_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174"
+    ALLOWED_ORIGINS: str = (
+        "http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174"
+    )
 
     @computed_field
     @property
     def allowed_origins_list(self) -> list[str]:
+        """Parse comma-separated CORS origins into a clean list of URLs."""
         return [origin.strip() for origin in self.ALLOWED_ORIGINS.split(",") if origin.strip()]
 
 
