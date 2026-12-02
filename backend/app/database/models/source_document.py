@@ -1,3 +1,14 @@
+"""SQLAlchemy ORM model for ingested SEC 10-K source documents.
+
+Layman summary:
+    Stores metadata about each company's 10-K filing (ticker, year, filing
+    date, file path) so we know which document every chunk came from.
+
+Technical details:
+    Maps to `source_documents` with a one-to-many cascade relationship to
+    `DocumentChunk`.
+"""
+
 from __future__ import annotations
 
 import uuid
