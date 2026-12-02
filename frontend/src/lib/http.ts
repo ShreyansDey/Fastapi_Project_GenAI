@@ -1,6 +1,21 @@
+/**
+ * Authenticated HTTP Fetch Wrapper
+ *
+ * Layman summary:
+ *   A helper function for talking to our FastAPI backend. It automatically
+ *   attaches the logged-in user's security token to every request and turns
+ *   server errors into readable messages.
+ *
+ * Technical details:
+ *   Wraps `fetch()`, retrieves the current `access_token` from
+ *   `supabase.auth.getSession()`, injects `Authorization: Bearer <token>`,
+ *   serializes JSON bodies, and throws `HttpError` on non-2xx responses.
+ */
+
 import { env } from './env';
 import { supabase } from './supabase';
 
+/** Structured error thrown when the backend returns a non-2xx HTTP status. */
 export class HttpError extends Error {
   status: number;
   data: unknown;
@@ -18,8 +33,7 @@ interface RequestOptions extends Omit<RequestInit, 'body'> {
 }
 
 /**
- * Fetch wrapper that attaches the Supabase session JWT bearer token
- * to every request directed to the backend API.
+ * Send an HTTP request to the FastAPI backend with automatic Bearer token auth.
  */
 export async function httpClient<T = unknown>(
   path: string,
@@ -72,7 +86,7 @@ export async function httpClient<T = unknown>(
     throw new HttpError(response.status, errorDetail, data);
   }
 
-  // If 204 No Content
+  // Return undefined for 204 No Content responses (e.g. DELETE)
   if (response.status === 204) {
     return undefined as unknown as T;
   }
