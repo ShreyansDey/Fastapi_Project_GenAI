@@ -42,9 +42,16 @@ class Settings(BaseSettings):
     OPENAI_EMBEDDING_MODEL: str = "text-embedding-3-small"
     OPENAI_EMBEDDING_DIMENSIONS: int = 1536
 
+    # --- Gemini (free-tier alternative) ---
+    GEMINI_API_KEY: str | None = None
+
+    # --- Ollama (local embeddings/LLM) ---
+    OLLAMA_BASE_URL: str = "http://localhost:11434"
+    OLLAMA_EMBEDDING_MODEL: str = "nomic-embed-text"
+
     # --- Server / CORS ---
     ALLOWED_ORIGINS: str = (
-        "http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174"
+        "http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174,http://localhost:5175,http://127.0.0.1:5175"
     )
 
     @computed_field
