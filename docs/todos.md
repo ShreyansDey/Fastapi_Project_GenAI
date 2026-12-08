@@ -81,19 +81,20 @@ Goal: end-to-end chat UI streaming from FastAPI, no real retrieval yet.
 
 ---
 
-## Phase 4: Ingestion, Chunking & Embeddings
-Download SEC filings, extract clean Markdown, generate embeddings, and populate Supabase.
+## Phase 4 — Ingestion pipeline
+Goal: SEC filings in the corpus are parsed, chunked, embedded, and stored in Supabase.
 
-- [ ] SEC Data Download:
-  - [ ] Run `data/download.py` to fetch 10-K filings for AAPL, MSFT, NVDA, AMZN, GOOGL (2021–2025)
-  - [ ] Verify downloaded HTML files and `manifest.json` in `data/downloads/`
-- [ ] Parsing & Markdown Normalization:
-  - [ ] Extract clean text and tabular sections while removing boilerplate
-  - [ ] Preserve structural metadata (Item 1, Item 1A Risk Factors, Item 7 MD&A, page numbers)
-- [ ] Chunking & Embeddings:
-  - [ ] Semantic chunker with target token size and overlap
-  - [ ] Generate 1536-dimensional embeddings with OpenAI `text-embedding-3-small`
-  - [ ] Ingest source documents and chunks into Supabase Postgres
+- [x] `ingest/` scripts (or CLI entrypoint) for one-off corpus loading
+- [x] HTML -> normalized Markdown extraction (preserve page/section metadata)
+- [x] Chunking strategy (size + overlap; store chunk index, page, section, ticker, filing type, year)
+- [x] Write `source_documents` rows with filing metadata from `manifest.json`
+- [x] Write `document_chunks` rows with text + metadata
+- [x] OpenAI embedding generation -> store `vector(1536)` per chunk
+- [x] Generated `tsvector` populated for full-text search
+- [x] Idempotent re-run (skip already-ingested documents)
+- [x] Unit tests: chunking logic, metadata extraction
+- [ ] Run ingestion on full sample corpus (25 filings x 5 companies)
+- [ ] Verify: chunks exist in Supabase; spot-check a known passage (e.g. Apple revenue mix table)
 
 ---
 
