@@ -1,0 +1,22 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .:
+    dependencies:
+      '@devframes/plugin-terminals--assets':
+        specifier: ^1.4.0
+        version: 1.4.0
+
+packages:
+
+  '@devframes/plugin-terminals--assets@1.4.0':
+    resolution: {integrity: sha512-TKoboVDWwgvZkretkOyt/e4+eThphirSA1qRg0CtM4jlwhQwtkAKLcnksTGeATqeUxeRTjSiMw3uEBA/XCo+0A==}
+
+snapshots:
+
+  '@devframes/plugin-terminals--assets@1.4.0': {}
