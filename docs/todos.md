@@ -93,29 +93,33 @@ Goal: SEC filings in the corpus are parsed, chunked, embedded, and stored in Sup
 - [x] Generated `tsvector` populated for full-text search
 - [x] Idempotent re-run (skip already-ingested documents)
 - [x] Unit tests: chunking logic, metadata extraction
-- [ ] Run ingestion on full sample corpus (25 filings x 5 companies)
-- [ ] Verify: chunks exist in Supabase; spot-check a known passage (e.g. Apple revenue mix table)
+- [x] Run ingestion on full sample corpus (25 filings x 5 companies)
+- [x] Verify: chunks exist in Supabase; spot-check a known passage (e.g. Apple revenue mix table)
 
 ---
 
-## Phase 5: Retrieval & Grounded AI Agent
-Implement hybrid search and the PydanticAI document agent with strict citation enforcement.
+## Phase 5 — Retrieval
+Goal: a user question returns ranked, relevant source passages.
 
-- [ ] Hybrid Retrieval Engine:
-  - [ ] Dense vector similarity search via `pgvector` (`document_chunks.embedding`)
-  - [ ] Sparse lexical keyword search via Postgres full-text search (`document_chunks.search_vector`)
-  - [ ] Reciprocal Rank Fusion (RRF) algorithm to merge ranked lists
-  - [ ] Retrieve surrounding chunk context for grounding
-- [ ] PydanticAI Agent:
-  - [ ] Define agent schemas (`GroundedAnswer`, `Citation`, `SourcePassage`)
-  - [ ] Define agent tools (`search_filings`, `read_chunk`, `read_surrounding_chunks`)
-  - [ ] System prompt enforcing strict grounding: answer only from filings, no hallucinations, no investment advice
-- [ ] Grounding Validator:
-  - [ ] Validate that every citation matches a genuinely retrieved passage
-  - [ ] Controlled fallback response when evidence is insufficient (`insufficient_evidence`)
-- [ ] Complete Streaming Pipeline:
-  - [ ] Connect PydanticAI agent output to `/chat/stream`
-  - [ ] Persist conversation turns, messages, and citations to Supabase
+- [x] `retrieval/queries.py` — pgvector semantic search over `document_chunks` (with optional `ticker` / `fiscal_year` metadata filters)
+- [x] `retrieval/queries.py` — Postgres full-text search over `search_vector` (with optional `ticker` / `fiscal_year` metadata filters)
+- [x] `retrieval/fusion.py` — Reciprocal Rank Fusion (RRF) in Python
+- [x] `retrieval/retriever.py` — query -> fused ranked passages + neighbor chunks (multi-provider query embedding)
+- [x] Unit tests: fusion ranking, query assembly (mock DB)
+- [x] Integration test (`@pytest.mark.integration`): real query against ingested corpus
+- [x] Verify: test queries from client brief return relevant chunks (manual or scripted)
+
+## Phase 5B: Grounded AI Agent & Streaming
+- [x] PydanticAI Agent:
+  - [x] Define agent schemas (`GroundedAnswer`, `Citation`, `SourcePassage`)
+  - [x] Define agent tools (`search_filings`, `read_chunk`, `read_surrounding_chunks`)
+  - [x] System prompt enforcing strict grounding: answer only from filings, no hallucinations, no investment advice
+- [x] Grounding Validator:
+  - [x] Validate that every citation matches a genuinely retrieved passage
+  - [x] Controlled fallback response when evidence is insufficient (`insufficient_evidence`)
+- [x] Complete Streaming Pipeline:
+  - [x] Connect PydanticAI agent output to `/chat/stream`
+  - [x] Persist conversation turns, messages, and citations to Supabase
 
 ---
 
