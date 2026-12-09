@@ -29,7 +29,7 @@ import json
 import sys
 from pathlib import Path
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, text
 
 from app.database.models.document_chunk import DocumentChunk
 from app.database.models.source_document import SourceDocument
@@ -81,6 +81,7 @@ async def ingest_chunks(
     manifest_paths = _load_manifest_paths()
 
     async with async_session_factory() as db:
+        await db.execute(text("SET statement_timeout = 0"))
         stmt = select(SourceDocument).order_by(
             SourceDocument.ticker.asc(), SourceDocument.fiscal_year.desc()
         )
@@ -141,23 +142,28 @@ async def ingest_chunks(
                 batch_size=batch_size,
             )
 
-            for chunk, vector in zip(chunks, vectors, strict=True):
-                meta = dict(chunk.metadata)
-                if chunk.section:
-                    meta["section"] = chunk.section
-                db.add(
-                    DocumentChunk(
-                        document_id=doc.id,
-                        chunk_index=chunk.chunk_index,
-                        chunk_text=chunk.content,
-                        token_count=max(1, len(chunk.content) // 4),
-                        chunk_metadata=meta,
-                        embedding=vector,
-                        search_vector=func.to_tsvector("english", chunk.content),
+            # Use a fresh DB session for inserting so idle connections don't drop during long embeddings
+            async with async_session_factory() as insert_db:
+                await insert_db.execute(text("SET statement_timeout = 0"))
+                for i, (chunk, vector) in enumerate(zip(chunks, vectors, strict=True), start=1):
+                    meta = dict(chunk.metadata)
+                    if chunk.section:
+                        meta["section"] = chunk.section
+                    insert_db.add(
+                        DocumentChunk(
+                            document_id=doc.id,
+                            chunk_index=chunk.chunk_index,
+                            chunk_text=chunk.content,
+                            token_count=max(1, len(chunk.content) // 4),
+                            chunk_metadata=meta,
+                            embedding=vector,
+                            search_vector=func.to_tsvector("english", chunk.content),
+                        )
                     )
-                )
+                    if i % 25 == 0:
+                        await insert_db.commit()
 
-            await db.commit()
+                await insert_db.commit()
             print(f"[OK] Saved {len(chunks)} chunk(s) for {doc.ticker} {doc.fiscal_year}")
 
 
