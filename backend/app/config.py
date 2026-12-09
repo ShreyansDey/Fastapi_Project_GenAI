@@ -40,7 +40,7 @@ class Settings(BaseSettings):
     # --- OpenAI ---
     OPENAI_API_KEY: str
     OPENAI_EMBEDDING_MODEL: str = "text-embedding-3-small"
-    OPENAI_EMBEDDING_DIMENSIONS: int = 1536
+    OPENAI_EMBEDDING_DIMENSIONS: int = 768
 
     # --- Gemini (free-tier alternative) ---
     GEMINI_API_KEY: str | None = None
