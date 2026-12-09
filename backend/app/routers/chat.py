@@ -24,9 +24,11 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agent import run_grounded_agent
 from app.auth import AuthenticatedUser, get_current_user
 from app.database.models.chat_message import ChatMessage
 from app.database.models.chat_thread import ChatThread
+from app.database.models.message_citation import MessageCitation
 from app.database.session import async_session_factory, ensure_user_exists, get_db
 from app.schemas.chat import (
     ChatMessageResponse,
@@ -187,27 +189,37 @@ async def chat_stream(
     thread.updated_at = datetime.now(UTC)
     await db.commit()
 
-    stub_reply = (
-        f'[Stubbed Copilot Response] You asked: "{user_text}". '
-        "In Phase 5, this will stream grounded answers with citations from SEC 10-K filings."
-    )
-
     async def event_generator() -> AsyncGenerator[str, None]:
-        words = stub_reply.split(" ")
+        async with async_session_factory() as session:
+            grounded = await session.run_sync(
+                lambda sync_db: asyncio.run(run_grounded_agent(sync_db, user_text))
+            )
+
+        words = grounded.answer.split(" ")
         for i, word in enumerate(words):
             token = word if i == 0 else f" {word}"
             # Vercel AI SDK Data Stream Protocol text part: 0:"<token>"\n
             yield f"0:{json.dumps(token)}\n"
-            await asyncio.sleep(0.04)
+            await asyncio.sleep(0.02)
 
-        # Persist assistant message after stream completes
+        # Persist assistant message and validated citations after stream completes
         async with async_session_factory() as session:
             assistant_msg = ChatMessage(
                 thread_id=thread.id,
                 role="assistant",
-                content=stub_reply,
+                content=grounded.answer,
             )
             session.add(assistant_msg)
+            await session.flush()
+
+            for citation in grounded.citations:
+                session.add(
+                    MessageCitation(
+                        message_id=assistant_msg.id,
+                        chunk_id=citation.chunk_id,
+                        quote=citation.quote,
+                    )
+                )
             await session.commit()
 
     return StreamingResponse(
