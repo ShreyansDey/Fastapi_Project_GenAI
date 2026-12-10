@@ -126,13 +126,13 @@ Goal: a user question returns ranked, relevant source passages.
 ## Phase 6: Frontend Citations & Source Inspection
 Enhance the chat interface with source verification and citation capabilities.
 
-- [ ] Citations & Source Passages:
-  - [ ] Render inline citation badges (e.g. `[Apple 2024 10-K, Item 7, p. 32]`)
-  - [ ] Source drawer/panel showing the exact filing excerpt and context on click
-- [ ] Chat Polish:
-  - [ ] Thread creation, deletion, and renaming
-  - [ ] Empty state with suggested prompts from the client brief
-  - [ ] Graceful error toasts and loading skeletons
+- [x] Citations & Source Passages:
+  - [x] Render inline citation badges (e.g. `[Apple 2024 10-K, Item 7, p. 32]`)
+  - [x] Source drawer/panel showing the exact filing excerpt and context on click
+- [x] Chat Polish:
+  - [x] Thread creation, deletion, and renaming
+  - [x] Empty state with suggested prompts from the client brief
+  - [x] Graceful error toasts and loading skeletons
 
 ---
 
