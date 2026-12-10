@@ -14,6 +14,7 @@ Technical details:
 
 import asyncio
 import json
+import logging
 from collections.abc import AsyncGenerator
 from datetime import UTC, datetime
 from typing import Annotated, Any
@@ -21,11 +22,13 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
-from sqlalchemy import select
+from sqlalchemy import create_engine, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Session, selectinload
 
 from app.agent import run_grounded_agent
 from app.auth import AuthenticatedUser, get_current_user
+from app.config import settings
 from app.database.models.chat_message import ChatMessage
 from app.database.models.chat_thread import ChatThread
 from app.database.models.message_citation import MessageCitation
@@ -33,11 +36,15 @@ from app.database.session import async_session_factory, ensure_user_exists, get_
 from app.schemas.chat import (
     ChatMessageResponse,
     ChatStreamRequest,
+    CitationResponse,
     ThreadCreate,
     ThreadResponse,
+    ThreadUpdate,
 )
 
+logger = logging.getLogger(__name__)
 router = APIRouter(tags=["chat"])
+_sync_engine = create_engine(settings.DATABASE_URL, pool_pre_ping=True)
 
 
 async def _get_owned_thread(
@@ -127,15 +134,62 @@ async def get_thread_messages(
     thread_id: UUID,
     current_user: Annotated[AuthenticatedUser, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
-) -> list[ChatMessage]:
-    """Load ordered message history for a thread owned by the authenticated user."""
+) -> list[ChatMessageResponse]:
+    """Load ordered message history with citations for a thread owned by the user."""
     await _get_owned_thread(db, thread_id, current_user.id)
     result = await db.execute(
         select(ChatMessage)
         .where(ChatMessage.thread_id == thread_id)
+        .options(selectinload(ChatMessage.citations).selectinload(MessageCitation.chunk))
         .order_by(ChatMessage.created_at.asc())
     )
-    return list(result.scalars().all())
+    messages = list(result.scalars().all())
+    responses: list[ChatMessageResponse] = []
+    for msg in messages:
+        citations = []
+        sorted_citations = sorted(msg.citations, key=lambda c: c.citation_index)
+        for cit in sorted_citations:
+            meta = (cit.chunk.chunk_metadata or {}) if cit.chunk else {}
+            citations.append(
+                CitationResponse(
+                    id=cit.id,
+                    chunk_id=cit.chunk_id,
+                    quote=cit.excerpt,
+                    chunk_text=cit.chunk.chunk_text if cit.chunk else None,
+                    ticker=meta.get("ticker"),
+                    fiscal_year=meta.get("fiscal_year"),
+                    filing_type=meta.get("filing_type"),
+                    section=cit.section or meta.get("section"),
+                    page_number=cit.page_number if cit.page_number is not None else meta.get("page_number"),
+                )
+            )
+        responses.append(
+            ChatMessageResponse(
+                id=msg.id,
+                thread_id=msg.thread_id,
+                role=msg.role,
+                content=msg.content,
+                created_at=msg.created_at,
+                citations=citations,
+            )
+        )
+    return responses
+
+
+@router.patch("/threads/{thread_id}", response_model=ThreadResponse)
+async def update_thread(
+    thread_id: UUID,
+    payload: ThreadUpdate,
+    current_user: Annotated[AuthenticatedUser, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> ChatThread:
+    """Rename a chat thread owned by the authenticated user."""
+    thread = await _get_owned_thread(db, thread_id, current_user.id)
+    thread.title = payload.title
+    thread.updated_at = datetime.now(UTC)
+    await db.commit()
+    await db.refresh(thread)
+    return thread
 
 
 @router.delete("/threads/{thread_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -184,43 +238,48 @@ async def chat_stream(
         content=user_text,
     )
     db.add(user_msg)
-    if thread.title == "New Chat":
+    if thread.title in ("New Chat", "New conversation"):
         thread.title = user_text[:60] + ("..." if len(user_text) > 60 else "")
     thread.updated_at = datetime.now(UTC)
     await db.commit()
 
     async def event_generator() -> AsyncGenerator[str, None]:
-        async with async_session_factory() as session:
-            grounded = await session.run_sync(
-                lambda sync_db: asyncio.run(run_grounded_agent(sync_db, user_text))
-            )
+        try:
+            with Session(_sync_engine) as sync_db:
+                grounded = await run_grounded_agent(sync_db, user_text)
 
-        words = grounded.answer.split(" ")
-        for i, word in enumerate(words):
-            token = word if i == 0 else f" {word}"
-            # Vercel AI SDK Data Stream Protocol text part: 0:"<token>"\n
-            yield f"0:{json.dumps(token)}\n"
-            await asyncio.sleep(0.02)
+            words = grounded.answer.split(" ")
+            for i, word in enumerate(words):
+                token = word if i == 0 else f" {word}"
+                # Vercel AI SDK Data Stream Protocol text part: 0:"<token>"\n
+                yield f"0:{json.dumps(token)}\n"
+                await asyncio.sleep(0.02)
 
-        # Persist assistant message and validated citations after stream completes
-        async with async_session_factory() as session:
-            assistant_msg = ChatMessage(
-                thread_id=thread.id,
-                role="assistant",
-                content=grounded.answer,
-            )
-            session.add(assistant_msg)
-            await session.flush()
-
-            for citation in grounded.citations:
-                session.add(
-                    MessageCitation(
-                        message_id=assistant_msg.id,
-                        chunk_id=citation.chunk_id,
-                        quote=citation.quote,
-                    )
+            # Persist assistant message and validated citations after stream completes
+            async with async_session_factory() as session:
+                assistant_msg = ChatMessage(
+                    thread_id=thread.id,
+                    role="assistant",
+                    content=grounded.answer,
                 )
-            await session.commit()
+                session.add(assistant_msg)
+                await session.flush()
+
+                for idx, citation in enumerate(grounded.citations, start=1):
+                    session.add(
+                        MessageCitation(
+                            message_id=assistant_msg.id,
+                            chunk_id=citation.chunk_id,
+                            citation_index=idx,
+                            excerpt=citation.quote,
+                            page_number=citation.page_number,
+                            section=citation.section,
+                        )
+                    )
+                await session.commit()
+        except Exception as exc:
+            logger.exception("Error during chat stream generation")
+            yield f"0:{json.dumps(f'Error: {exc}')}\n"
 
     return StreamingResponse(
         event_generator(),
