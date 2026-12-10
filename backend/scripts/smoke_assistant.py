@@ -7,12 +7,20 @@ Edit QUERIES below, then run from backend/:
 from __future__ import annotations
 
 import asyncio
+import logging
+import time
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from app.agent import run_grounded_agent
 from app.config import settings
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s | %(levelname)s | %(message)s",
+)
+logger = logging.getLogger(__name__)
 
 QUERIES: list[str] = [
     "Across Apple's 10-Ks, how did the revenue mix between iPhone, Services, Mac, iPad, and Wearables change?",
@@ -28,10 +36,17 @@ def main(query_index: int | None = None) -> None:
     with Session(engine) as session:
         for query in queries:
             print("\n" + "=" * 80)
-            print(f"Query: {query}")
+            logger.info("Running query: %s", query)
+            start = time.perf_counter()
             result = asyncio.run(run_grounded_agent(session, query))
+            elapsed = time.perf_counter() - start
+            logger.info(
+                "Completed in %.2fs | insufficient_evidence=%s | citations=%d",
+                elapsed,
+                result.insufficient_evidence,
+                len(result.citations),
+            )
 
-            print(f"\ninsufficient_evidence: {result.insufficient_evidence}")
             print(f"\nANSWER:\n{result.answer}")
             print(f"\nCITATIONS ({len(result.citations)}):")
             for i, citation in enumerate(result.citations, start=1):
