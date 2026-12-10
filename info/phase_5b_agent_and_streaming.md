@@ -15,16 +15,17 @@ In Phase 5, we built the **search engine**. In **Phase 5B**, we connect that sea
 
 ```mermaid
 flowchart TD
-    U["User Question"] --> CHAT["POST /chat/stream (routers/chat.py)"]
-    CHAT --> AG["run_grounded_agent()"]
-    AG --> LLM["Pydantic AI Agent (Gemini 2.5 Flash)"]
-    LLM -->|Tool Call| T1["search_filings -> Phase 5 retrieve_passages()"]
-    T1 -->|Records valid chunk_ids| DEPS["AgentDeps.retrieved_chunk_ids"]
-    T1 -->|Returns SourcePassages| LLM
-    LLM -->|Structured Output| GA["GroundedAnswer"]
-    GA --> VAL["validate_grounded_answer(GA, retrieved_chunk_ids)"]
-    VAL --> STREAM["Stream 0:'token' to Frontend"]
-    VAL --> DB["Save ChatMessage + MessageCitation to Supabase"]
+    Q["User Question -> POST /chat/stream"] --> AG["Pydantic AI Agent (Gemini 3.5 Flash Lite)"]
+    AG -->|Tool: search_filings| SEARCH["semantic_search + fulltext_search"]
+    SEARCH --> RRF["reciprocal_rank_fusion"]
+    RRF --> NBR["fetch_neighbor_chunks (-1, +1)"]
+    DB[("Supabase: document_chunks")] --> SEARCH
+    NBR --> DEPS["AgentDeps.retrieved_chunk_ids"]
+    AG -->|Structured Output| GA["GroundedAnswer"]
+    GA --> VAL["validate_grounded_answer"]
+    DEPS --> VAL
+    VAL -->|ok| STREAM["Stream 0:'token' + Save MessageCitation"]
+    VAL -->|fail / empty| FALLBACK["insufficient_evidence = True"]
 ```
 
 ---
