@@ -28,12 +28,25 @@ export interface ChatThread {
   updated_at: string;
 }
 
+export interface CitationRecord {
+  id: string;
+  chunk_id: string;
+  quote: string | null;
+  chunk_text: string | null;
+  ticker: string | null;
+  fiscal_year: number | null;
+  filing_type: string | null;
+  section: string | null;
+  page_number: number | null;
+}
+
 export interface ChatMessageRecord {
   id: string;
   thread_id: string;
   role: 'user' | 'assistant' | 'system';
   content: string;
   created_at: string;
+  citations?: CitationRecord[];
 }
 
 export const api = {
@@ -63,6 +76,14 @@ export const api = {
   /** Load ordered message history for a specific conversation thread. */
   async getThreadMessages(threadId: string): Promise<ChatMessageRecord[]> {
     return httpClient<ChatMessageRecord[]>(`/threads/${threadId}/messages`);
+  },
+
+  /** Rename a conversation thread. */
+  async renameThread(threadId: string, title: string): Promise<ChatThread> {
+    return httpClient<ChatThread>(`/threads/${threadId}`, {
+      method: 'PATCH',
+      body: { title },
+    });
   },
 
   /** Permanently delete a conversation thread and its messages. */
