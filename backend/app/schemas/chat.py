@@ -23,6 +23,12 @@ class ThreadCreate(BaseModel):
     title: str = Field(default="New Chat", min_length=1, max_length=255)
 
 
+class ThreadUpdate(BaseModel):
+    """Request body for renaming an existing chat thread."""
+
+    title: str = Field(min_length=1, max_length=255)
+
+
 class ThreadResponse(BaseModel):
     """Serialized chat thread returned to the frontend."""
 
@@ -32,6 +38,20 @@ class ThreadResponse(BaseModel):
     title: str
     created_at: datetime
     updated_at: datetime
+
+
+class CitationResponse(BaseModel):
+    """Serialized citation attached to an assistant message."""
+
+    id: UUID
+    chunk_id: UUID
+    quote: str | None = None
+    chunk_text: str | None = None
+    ticker: str | None = None
+    fiscal_year: int | None = None
+    filing_type: str | None = None
+    section: str | None = None
+    page_number: int | None = None
 
 
 class ChatMessageResponse(BaseModel):
@@ -44,6 +64,7 @@ class ChatMessageResponse(BaseModel):
     role: str
     content: str
     created_at: datetime
+    citations: list[CitationResponse] = Field(default_factory=list)
 
 
 class ChatStreamRequest(BaseModel):
