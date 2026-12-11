@@ -1,68 +1,44 @@
-# Document Copilot
+# Driftwood Document Copilot
 
-An internal AI chatbot that lets analysts query a corpus of documents in plain English and get sourced, citable answers.
+Full-stack RAG copilot for US SEC 10-K filings and Indian corporate reports, built with **FastAPI**, **Pydantic AI**, **React + Vite**, and **Supabase (`pgvector` + Full-Text Search)**.
 
-## The client
+---
 
-**Driftwood Capital** — fictional independent investment research firm. Their analysts spend half their week reading 10-Ks and 10-Qs before they can produce any original analysis. Document Copilot eats that intake work so they can skip straight to insight.
+## Running Locally
 
-Full brief: [docs/client-brief.md](docs/client-brief.md)
+### Prerequisites
+- Python 3.12+ with `uv`
+- Node.js + `pnpm`
+- Local **Ollama** running `nomic-embed-text` (`ollama pull nomic-embed-text`)
+- A **Supabase** project + **Gemini API Key**
 
-## Stack
+### 1. Backend (FastAPI)
+```powershell
+cd backend
+uv sync
+uv run alembic upgrade head
+uv run uvicorn app.main:app --reload --port 8001
+```
+- API Docs: `http://localhost:8001/docs`
 
-| Layer              | Choice                                               |
-| ------------------ | ---------------------------------------------------- |
-| Backend            | Python + FastAPI                                     |
-| Frontend           | Vite + React SPA + TypeScript                        |
-| Database           | Supabase Postgres (users, chats, documents, chunks)  |
-| Migrations         | SQLAlchemy models + Alembic                          |
-| Retrieval          | Supabase `pgvector` + Postgres full-text search      |
-| Auth               | Supabase Auth (email only)                           |
-| Hosting            | Railway                                              |
-| LLM + embeddings   | OpenAI                                               |
+### 2. Frontend (React + Vite)
+```powershell
+cd frontend
+pnpm install
+pnpm dev
+```
+- App: `http://localhost:5173`
 
-## Repo layout
-
-```text
-document-copilot/
-├── AGENTS.md           # agent instructions (read first)
-├── README.md           # this file
-├── data/               # local corpus + download script (payloads gitignored)
-├── docs/
-│   └── client-brief.md # the client one-pager
-├── backend/            # FastAPI service
-└── frontend/           # React SPA (Vite)
+### 3. Ingesting Indian Corporate PDFs
+1. Place PDFs in `data/indian_corpus/downloads/` and update `data/indian_corpus/manifest_india.json`.
+2. Run:
+```powershell
+cd backend
+uv run python -m scripts.ingest_indian_corpus
 ```
 
-## Prerequisites
-
-Install these before setting up `backend/` or `frontend/`:
-
-| Tool | Version | Used for | Install |
-| ---- | ------- | -------- | ------- |
-| [Python](https://www.python.org/downloads/) | 3.12+ | Backend runtime | OS package manager or python.org |
-| [uv](https://docs.astral.sh/uv/getting-started/installation/) | latest | Backend deps + `data/download.py` | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
-| [Node.js](https://nodejs.org/) | 20+ (LTS) | Frontend toolchain | nodejs.org or `nvm install --lts` |
-| [pnpm](https://pnpm.io/installation) | latest | Frontend package manager | `corepack enable && corepack prepare pnpm@latest --activate` |
-
-You also need accounts/keys for external services once the app is wired up. Start with [docs/guides/supabase-setup.md](docs/guides/supabase-setup.md) (account + project), then create an [OpenAI API key](https://platform.openai.com/api-keys) when the LLM layer is wired up.
-
-## Running locally
-
-To be added during the build. Setup guides:
-
-- [Supabase](docs/guides/supabase-setup.md) — account, hosted project (dashboard or CLI)
-- [Backend](docs/guides/backend-setup.md)
-- [Frontend](docs/guides/frontend-setup.md)
-
-## Sample SEC data
-
-Use the standalone downloader to fetch a small local 10-K sample from SEC EDGAR.
-Edit the params at the top of `data/download.py`, especially `USER_AGENT`, then run:
-
-```bash
-uv run data/download.py
+### 4. Running Tests
+```powershell
+cd backend
+uv run pytest -m "not integration" -v
 ```
-
-By default this downloads the latest 5 10-K filings for AAPL, MSFT, NVDA, AMZN, and GOOGL into year folders under `data/downloads/` and writes a `manifest.json`.
-Downloaded files are gitignored; the `data/` folder itself stays in git for the script and notes.
