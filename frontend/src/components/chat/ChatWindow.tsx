@@ -17,6 +17,7 @@ import { Send, Loader2, ArrowUp, ChevronDown } from 'lucide-react';
 import { api, type ChatMessageRecord, type CitationRecord } from '@/lib/api';
 import { CitationBadge } from '@/components/CitationBadge';
 import { SourceDrawer } from '@/components/SourceDrawer';
+import { FormattedMessage } from '@/components/chat/FormattedMessage';
 import { env } from '@/lib/env';
 import { supabase } from '@/lib/supabase';
 import { Button } from '@/components/ui/button';
@@ -34,6 +35,14 @@ interface MessageItem {
   role: 'user' | 'assistant' | 'system';
   content: string;
   citations?: CitationRecord[];
+  createdAt?: string;
+}
+
+function formatMessageTime(iso?: string): string {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 }
 
 export function ChatWindow({ threadId, onMessageSent, onEnsureThread }: ChatWindowProps) {
@@ -72,6 +81,7 @@ export function ChatWindow({ threadId, onMessageSent, onEnsureThread }: ChatWind
             role: r.role,
             content: r.content,
             citations: r.citations,
+            createdAt: r.created_at,
           }))
         );
       })
@@ -103,6 +113,7 @@ export function ChatWindow({ threadId, onMessageSent, onEnsureThread }: ChatWind
           role: r.role,
           content: r.content,
           citations: r.citations,
+          createdAt: r.created_at,
         }))
       );
     } catch {
@@ -127,16 +138,19 @@ export function ChatWindow({ threadId, onMessageSent, onEnsureThread }: ChatWind
       }
     }
 
+    const nowIso = new Date().toISOString();
     const userMsg: MessageItem = {
       id: `user-${Date.now()}`,
       role: 'user',
       content: textToSend,
+      createdAt: nowIso,
     };
     const assistantMsgId = `assistant-${Date.now()}`;
     const assistantMsg: MessageItem = {
       id: assistantMsgId,
       role: 'assistant',
       content: '',
+      createdAt: nowIso,
     };
 
     const nextMessages = [...messages, userMsg];
@@ -284,11 +298,11 @@ export function ChatWindow({ threadId, onMessageSent, onEnsureThread }: ChatWind
                       onChange={(e) => setSelectedCompany(e.target.value)}
                       className="sr-only"
                     >
-                      <option value="NVIDIA">NVIDIA</option>
-                      <option value="Apple">Apple</option>
-                      <option value="Microsoft">Microsoft</option>
-                      <option value="Amazon">Amazon</option>
-                      <option value="Alphabet">Alphabet</option>
+                      <option className="bg-white text-stone-900" value="NVIDIA">NVIDIA</option>
+                      <option className="bg-white text-stone-900" value="Apple">Apple</option>
+                      <option className="bg-white text-stone-900" value="Microsoft">Microsoft</option>
+                      <option className="bg-white text-stone-900" value="Amazon">Amazon</option>
+                      <option className="bg-white text-stone-900" value="Alphabet">Alphabet</option>
                     </select>
                     <ChevronDown className="h-3 w-3 text-stone-400" />
                   </label>
@@ -301,8 +315,8 @@ export function ChatWindow({ threadId, onMessageSent, onEnsureThread }: ChatWind
                       onChange={(e) => setSelectedFiling(e.target.value)}
                       className="sr-only"
                     >
-                      <option value="10-K">10-K</option>
-                      <option value="10-Q">10-Q</option>
+                      <option className="bg-white text-stone-900" value="10-K">10-K</option>
+                      <option className="bg-white text-stone-900" value="10-Q">10-Q</option>
                     </select>
                     <ChevronDown className="h-3 w-3 text-stone-400" />
                   </label>
@@ -315,9 +329,9 @@ export function ChatWindow({ threadId, onMessageSent, onEnsureThread }: ChatWind
                       onChange={(e) => setSelectedYear(e.target.value)}
                       className="sr-only"
                     >
-                      <option value="FY2025">FY2025</option>
-                      <option value="FY2024">FY2024</option>
-                      <option value="FY2023">FY2023</option>
+                      <option className="bg-white text-stone-900" value="FY2025">FY2025</option>
+                      <option className="bg-white text-stone-900" value="FY2024">FY2024</option>
+                      <option className="bg-white text-stone-900" value="FY2023">FY2023</option>
                     </select>
                     <ChevronDown className="h-3 w-3 text-stone-400" />
                   </label>
@@ -400,17 +414,35 @@ export function ChatWindow({ threadId, onMessageSent, onEnsureThread }: ChatWind
                       : 'text-stone-800 leading-relaxed'
                   )}
                 >
-                  {msg.content || (isStreaming ? '...' : '')}
+                  {msg.role === 'assistant' && msg.content ? (
+                    <FormattedMessage content={msg.content} />
+                  ) : (
+                    msg.content || (isStreaming ? '...' : '')
+                  )}
                 </div>
-                {msg.role === 'user' && !isStreaming && (
-                  <div className="flex justify-end">
-                    <button
-                      type="button"
-                      onClick={() => setInput(msg.content)}
-                      className="text-[11px] text-stone-400 hover:text-stone-700"
-                    >
-                      Re-ask
-                    </button>
+                {msg.role === 'user' && (
+                  <div className="flex items-center justify-end gap-3">
+                    {msg.createdAt && (
+                      <span className="text-[11px] text-stone-400">
+                        {formatMessageTime(msg.createdAt)}
+                      </span>
+                    )}
+                    {!isStreaming && (
+                      <button
+                        type="button"
+                        onClick={() => setInput(msg.content)}
+                        className="text-[11px] text-stone-400 hover:text-stone-700"
+                      >
+                        Re-ask
+                      </button>
+                    )}
+                  </div>
+                )}
+                {msg.role === 'assistant' && msg.content && msg.createdAt && (
+                  <div className="flex items-center justify-start px-1">
+                    <span className="text-[11px] text-stone-400">
+                      {formatMessageTime(msg.createdAt)}
+                    </span>
                   </div>
                 )}
                 {msg.role === 'assistant' && msg.citations && msg.citations.length > 0 && (
@@ -449,23 +481,25 @@ export function ChatWindow({ threadId, onMessageSent, onEnsureThread }: ChatWind
         </div>
       )}
 
-      <form
-        onSubmit={handleSubmit}
-        className="border-t border-neutral-200 p-4 dark:border-neutral-800"
-      >
-        <div className="mx-auto flex max-w-3xl gap-2">
-          <Input
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask a question about AAPL, MSFT, NVDA, AMZN, or GOOGL..."
-            disabled={isStreaming}
-            className="flex-1"
-          />
-          <Button type="submit" disabled={isStreaming || !input.trim()} size="icon">
-            <Send className="h-4 w-4" />
-          </Button>
-        </div>
-      </form>
+      {messages.length > 0 && (
+        <form
+          onSubmit={handleSubmit}
+          className="border-t border-neutral-200 p-4 dark:border-neutral-800"
+        >
+          <div className="mx-auto flex max-w-3xl gap-2">
+            <Input
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="Ask a question about AAPL, MSFT, NVDA, AMZN, or GOOGL..."
+              disabled={isStreaming}
+              className="flex-1"
+            />
+            <Button type="submit" disabled={isStreaming || !input.trim()} size="icon">
+              <Send className="h-4 w-4" />
+            </Button>
+          </div>
+        </form>
+      )}
       <SourceDrawer
         citation={selectedCitation}
         onClose={() => setSelectedCitation(null)}
