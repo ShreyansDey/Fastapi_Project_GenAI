@@ -136,15 +136,60 @@ Enhance the chat interface with source verification and citation capabilities.
 
 ---
 
-## Phase 7: Verification, Evaluation & Railway Deployment
-Test against the client brief requirements and deploy to production.
+## Phase 7: Multi-Dataset Ingestion (Adding Indian Companies & Transcripts)
+Expand the corpus to include Indian listed companies (e.g., Reliance Industries, TCS, Infosys, HDFC Bank) alongside US SEC filings.
+
+- [x] Indian Financial Corpus Ingestion Pipeline:
+  - [x] Source Annual Reports & Quarterly Results (PDF format from BSE/NSE / Investor Relations)
+  - [x] Build robust PDF parser (`pymupdf` / `pdfplumber`) to extract structured text, tables, and page numbers from Indian financial reports
+  - [x] Implement currency & unit normalization metadata (handling INR Crores/Lakhs vs USD Millions/Billions)
+  - [x] Ingest earnings call transcripts (PDF/text) for qualitative management commentary
+- [x] Chat UI Dataset & Source Filtering:
+  - [x] Add dataset/source filtering in the chat UI (filter by country/market [US vs India], company/ticker, filing type, or fiscal year)
+- [x] Developer Experience:
+  - [x] Add structured `structlog` logging across backend modules
+  - [x] Add comprehensive "Running Locally" guide in `README.md`
+
+---
+
+## Phase 8: Verification & Evaluation (Pilot Readiness)
+Test against the client brief requirements to ensure high-accuracy responses and system stability.
 
 - [ ] Evaluation on 10 Client Brief Questions:
   - [ ] Run queries across Apple, Amazon, NVIDIA, Microsoft, Alphabet
   - [ ] Verify refusal when asked if GenAI improved margins
-  - [ ] Check latency and token usage
-- [ ] Deployment to Railway:
-  - [ ] Deploy backend FastAPI service with production env vars
-  - [ ] Deploy frontend Vite SPA service
-  - [ ] Run production database migrations
-  - [ ] Verify live application end-to-end
+  - [ ] Check latency and token usage per turn
+
+---
+
+## Phase 9: Massive System Improvements & Enterprise Readiness
+- [ ] Retrieval & RAG Quality:
+  - [ ] Implement Cross-Encoder re-ranking (`bge-reranker`) on retrieved chunks
+  - [ ] Add hierarchical parent-child chunking for broader structural context
+- [ ] Evaluation & Testing:
+  - [ ] Set up automated RAG evaluation test suite (RAGas: context precision/recall, faithfulness)
+- [ ] Structured Data & Analysis:
+  - [ ] Enhance table parsing for financial statements (Balance Sheets, Income Statements)
+  - [ ] Add numeric reasoning / calculation tool for the PydanticAI agent
+- [ ] Performance & Caching:
+  - [ ] Implement semantic query caching via pgvector similarity
+  - [ ] Track token usage and estimated cost per chat turn
+- [ ] Security & UX Polish:
+  - [ ] Enable robust Supabase Row Level Security (RLS) policies on all tables
+  - [ ] Add multi-document competitor comparison view and export to Markdown/PDF
+- [ ] Observability & Agent Transparency:
+  - [ ] Integrate LLM tracing (Langfuse) to monitor latency, prompts, and token usage per turn
+  - [ ] Stream live agent reasoning steps (e.g. "Searching SEC filings...", "Reading chunk...", "Verifying citations...") in the chat UI
+- [ ] CI/CD & Security Hardening:
+  - [ ] Add GitHub Actions CI workflow running `pytest` and `ruff` on every PR
+  - [ ] Implement API rate limiting (`slowapi`) and prompt injection guardrails
+
+---
+
+## Phase 10: Production Deployment to Railway
+Deploy backend and frontend services to production on Railway.
+
+- [ ] Deploy backend FastAPI service with production env vars
+- [ ] Deploy frontend Vite SPA service
+- [ ] Run production database migrations
+- [ ] Verify live application end-to-end
