@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import ast
+import operator
 import uuid
 from dataclasses import dataclass, field
 
@@ -97,3 +99,35 @@ def read_surrounding_chunks(
         chunk_index=chunk_index,
         window=window,
     )
+
+
+_SAFE_OPS = {
+    ast.Add: operator.add,
+    ast.Sub: operator.sub,
+    ast.Mult: operator.mul,
+    ast.Div: operator.truediv,
+    ast.USub: operator.neg,
+}
+
+
+def _eval_node(node: ast.AST) -> float:
+    if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
+        return float(node.value)
+    if isinstance(node, ast.BinOp) and type(node.op) in _SAFE_OPS:
+        return _SAFE_OPS[type(node.op)](_eval_node(node.left), _eval_node(node.right))
+    if isinstance(node, ast.UnaryOp) and type(node.op) in _SAFE_OPS:
+        return _SAFE_OPS[type(node.op)](_eval_node(node.operand))
+    raise ValueError("Unsupported arithmetic expression")
+
+
+def calculate_financial_metric(
+    ctx: RunContext[AgentDeps],
+    expression: str,
+) -> str:
+    """Safely evaluate an arithmetic expression (e.g. '(96169 - 85200) / 85200 * 100')."""
+    try:
+        tree = ast.parse(expression.strip(), mode="eval")
+        result = _eval_node(tree.body)
+        return f"{result:.4f}"
+    except Exception as exc:
+        return f"Calculation error: {exc}"
