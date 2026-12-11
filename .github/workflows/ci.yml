@@ -20,4 +20,10 @@ jobs:
         run: uv run ruff check app tests
       - name: Run unit tests
         working-directory: backend
+        env:
+          SUPABASE_URL: https://example.supabase.co
+          SUPABASE_ANON_KEY: dummy-anon-key
+          SUPABASE_SERVICE_ROLE_KEY: dummy-service-role-key
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+          OPENAI_API_KEY: dummy-openai-key
         run: uv run pytest -m "not integration" -v
