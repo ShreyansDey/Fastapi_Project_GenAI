@@ -1,0 +1,32 @@
+[
+  {
+    "ticker": "RELIANCE",
+    "company_name": "Reliance Industries Limited",
+    "market": "India",
+    "filing_type": "ANNUAL_REPORT",
+    "fiscal_year": 2024,
+    "currency": "INR",
+    "scale": "crores",
+    "file_path": "downloads/2024/RELIANCE_AR_2024.pdf"
+  },
+  {
+    "ticker": "INFY",
+    "company_name": "Infosys Limited",
+    "market": "India",
+    "filing_type": "ANNUAL_REPORT",
+    "fiscal_year": 2024,
+    "currency": "INR",
+    "scale": "crores",
+    "file_path": "downloads/2024/INFY_AR_2024.pdf"
+  },
+  {
+    "ticker": "TCS",
+    "company_name": "Tata Consultancy Services Limited",
+    "market": "India",
+    "filing_type": "ANNUAL_REPORT",
+    "fiscal_year": 2024,
+    "currency": "INR",
+    "scale": "crores",
+    "file_path": "downloads/tcs_ar_2024.pdf"
+  }
+]
