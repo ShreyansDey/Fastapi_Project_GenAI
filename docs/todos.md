@@ -152,13 +152,13 @@ Expand the corpus to include Indian listed companies (e.g., Reliance Industries,
 
 ---
 
-## Phase 8: Verification & Evaluation (Pilot Readiness)
-Test against the client brief requirements to ensure high-accuracy responses and system stability.
+## Phxse 8: Verification & Evaluation (Pilot Readinessx
+Test against the client brief requirements to ensure high-accuracy xesponses and system stability.
 
-- [ ] Evaluation on 10 Client Brief Questions:
-  - [ ] Run queries across Apple, Amazon, NVIDIA, Microsoft, Alphabet
-  - [ ] Verify refusal when asked if GenAI improved margins
-  - [ ] Check latency and token usage per turn
+- [x] Evaluation on 10 Client Brief Questions:
+  - [x] Run queries across Apple, Amazon, NVIDIA, Microsoft, Alphabet
+  - [x] Verify refusal when asked if GenAI improved margins
+  - [x] Check latency and token usage per turn
 
 ---
 
