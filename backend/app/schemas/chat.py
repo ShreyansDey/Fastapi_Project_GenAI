@@ -72,3 +72,4 @@ class ChatStreamRequest(BaseModel):
 
     thread_id: UUID
     messages: list[dict[str, Any]]
+    filters: dict[str, Any] | None = None
