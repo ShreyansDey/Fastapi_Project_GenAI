@@ -30,7 +30,7 @@ def search_filings(
     query: str,
     ticker: str | None = None,
     fiscal_year: int | None = None,
-    limit: int = 5,
+    limit: int = 8,
 ) -> list[SourcePassage]:
     """Search SEC 10-K filings using hybrid semantic + full-text retrieval."""
     chunks = retrieve_passages(
@@ -129,5 +129,5 @@ def calculate_financial_metric(
         tree = ast.parse(expression.strip(), mode="eval")
         result = _eval_node(tree.body)
         return f"{result:.4f}"
-    except Exception as exc:
+    except (ValueError, SyntaxError, ZeroDivisionError, TypeError) as exc:
         return f"Calculation error: {exc}"
