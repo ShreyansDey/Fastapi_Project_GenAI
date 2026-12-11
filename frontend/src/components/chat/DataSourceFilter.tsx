@@ -29,7 +29,7 @@ export function DataSourceFilter({
           onMarketChange(e.target.value);
           onTickerChange('');
         }}
-        className="rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-xs text-stone-700 focus:border-stone-400 focus:outline-none"
+        className="[color-scheme:light] rounded-full border border-stone-300 bg-stone-100 px-3 py-1 text-xs font-medium text-stone-800 focus:border-stone-500 focus:outline-none"
         aria-label="Filter by market"
       >
         <option value="">All Markets</option>
@@ -40,7 +40,7 @@ export function DataSourceFilter({
       <select
         value={ticker}
         onChange={(e) => onTickerChange(e.target.value)}
-        className="rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-xs text-stone-700 focus:border-stone-400 focus:outline-none"
+        className="[color-scheme:light] rounded-full border border-stone-300 bg-stone-100 px-3 py-1 text-xs font-medium text-stone-800 focus:border-stone-500 focus:outline-none"
         aria-label="Filter by company"
       >
         <option value="">All Companies</option>
