@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import time
+
+import structlog
 from pydantic_ai import Agent
 from pydantic_ai.models.google import GoogleModel
 from pydantic_ai.providers.google import GoogleProvider
@@ -20,6 +23,8 @@ from app.agent.tools import (
 from app.agent.validator import INSUFFICIENT_EVIDENCE_MESSAGE, validate_grounded_answer
 from app.cache.semantic_cache import query_cache
 from app.config import settings
+
+logger = structlog.get_logger(__name__)
 
 grounded_agent = Agent(
     GoogleModel(
@@ -56,8 +61,18 @@ async def run_grounded_agent(
     if cached is not None:
         return cached
 
+    start = time.perf_counter()
     deps = AgentDeps(session=session)
     result = await grounded_agent.run(user_query, deps=deps)
+    elapsed = time.perf_counter() - start
+    usage = result.usage
+    logger.info(
+        "grounded_agent_turn",
+        latency_s=round(elapsed, 2),
+        input_tokens=usage.input_tokens,
+        output_tokens=usage.output_tokens,
+        citations=len(result.output.citations),
+    )
     validated = validate_grounded_answer(result.output, deps.retrieved_chunk_ids)
     query_cache.set(user_query, validated)
     return validated
