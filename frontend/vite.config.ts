@@ -14,6 +14,9 @@ export default defineConfig({
     port: 5175,
     strictPort: true,
   },
+  preview: {
+    allowedHosts: ['.up.railway.app'],
+  },
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),
