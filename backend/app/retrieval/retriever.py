@@ -14,6 +14,7 @@ from app.retrieval.queries import (
     fulltext_search,
     semantic_search,
 )
+from app.retrieval.reranker import rerank_chunks
 from app.retrieval.schemas import RetrievedChunk
 
 
@@ -56,10 +57,11 @@ def retrieve_passages(
         limit=candidate_limit,
     )
 
-    fused = reciprocal_rank_fusion(semantic_hits, fulltext_hits, limit=limit)
+    fused = reciprocal_rank_fusion(semantic_hits, fulltext_hits, limit=candidate_limit)
+    reranked = rerank_chunks(query, fused, limit=limit)
 
     if not include_neighbors:
-        return fused
+        return reranked
 
     return [
         replace(
@@ -70,5 +72,5 @@ def retrieve_passages(
                 chunk_index=chunk.chunk_index,
             ),
         )
-        for chunk in fused
+        for chunk in reranked
     ]
