@@ -39,7 +39,7 @@ def search_filings(
         ticker=ticker,
         fiscal_year=fiscal_year,
         limit=limit,
-        include_neighbors=True,
+        include_neighbors=False,
     )
     passages: list[SourcePassage] = []
     for c in chunks:
