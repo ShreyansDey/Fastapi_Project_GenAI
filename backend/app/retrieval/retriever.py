@@ -19,15 +19,26 @@ from app.retrieval.schemas import RetrievedChunk
 
 
 def embed_query(query: str) -> list[float]:
-    """Generate a query embedding using the configured Ollama embedding model."""
+    """Generate a 768-dim query embedding via local Ollama, falling back to Gemini."""
     url = f"{settings.OLLAMA_BASE_URL.rstrip('/')}/api/embeddings"
-    response = httpx.post(
-        url,
-        json={"model": settings.OLLAMA_EMBEDDING_MODEL, "prompt": query},
-        timeout=30.0,
-    )
-    response.raise_for_status()
-    return response.json()["embedding"]
+    try:
+        response = httpx.post(
+            url,
+            json={"model": settings.OLLAMA_EMBEDDING_MODEL, "prompt": query},
+            timeout=10.0,
+        )
+        response.raise_for_status()
+        return response.json()["embedding"]
+    except httpx.ConnectError:
+        from google import genai
+
+        client = genai.Client(api_key=settings.GEMINI_API_KEY)
+        res = client.models.embed_content(
+            model="gemini-embedding-001",
+            contents=query,
+            config={"output_dimensionality": settings.OPENAI_EMBEDDING_DIMENSIONS},
+        )
+        return list(res.embeddings[0].values)  # type: ignore[index,arg-type]
 
 
 def retrieve_passages(
