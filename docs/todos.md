@@ -164,25 +164,25 @@ Test against the client brief requirements to ensure high-accuracy xesponses and
 
 ## Phase 9: Massive System Improvements & Enterprise Readiness
 - [ ] Retrieval & RAG Quality:
-  - [ ] Implement Cross-Encoder re-ranking (`bge-reranker`) on retrieved chunks
+  - [x] Implement Cross-Encoder re-ranking (`bge-reranker`) on retrieved chunks
   - [ ] Add hierarchical parent-child chunking for broader structural context
 - [ ] Evaluation & Testing:
   - [ ] Set up automated RAG evaluation test suite (RAGas: context precision/recall, faithfulness)
 - [ ] Structured Data & Analysis:
   - [ ] Enhance table parsing for financial statements (Balance Sheets, Income Statements)
-  - [ ] Add numeric reasoning / calculation tool for the PydanticAI agent
+  - [x] Add numeric reasoning / calculation tool for the PydanticAI agent
 - [ ] Performance & Caching:
-  - [ ] Implement semantic query caching via pgvector similarity
-  - [ ] Track token usage and estimated cost per chat turn
+  - [x] Implement semantic query caching via pgvector similarity
+  - [x] Track token usage and estimated cost per chat turn
 - [ ] Security & UX Polish:
   - [ ] Enable robust Supabase Row Level Security (RLS) policies on all tables
   - [ ] Add multi-document competitor comparison view and export to Markdown/PDF
 - [ ] Observability & Agent Transparency:
   - [ ] Integrate LLM tracing (Langfuse) to monitor latency, prompts, and token usage per turn
   - [ ] Stream live agent reasoning steps (e.g. "Searching SEC filings...", "Reading chunk...", "Verifying citations...") in the chat UI
-- [ ] CI/CD & Security Hardening:
-  - [ ] Add GitHub Actions CI workflow running `pytest` and `ruff` on every PR
-  - [ ] Implement API rate limiting (`slowapi`) and prompt injection guardrails
+- [x] CI/CD & Security Hardening:
+  - [x] Add GitHub Actions CI workflow running `pytest` and `ruff` on every PR
+  - [x] Implement API rate limiting (`slowapi`) and prompt injection guardrails
 
 ---
 
