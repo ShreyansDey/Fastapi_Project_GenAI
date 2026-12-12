@@ -332,6 +332,8 @@ export function ChatWindow({ threadId, onMessageSent, onEnsureThread }: ChatWind
                       <option className="bg-white text-stone-900" value="FY2025">FY2025</option>
                       <option className="bg-white text-stone-900" value="FY2024">FY2024</option>
                       <option className="bg-white text-stone-900" value="FY2023">FY2023</option>
+                      <option className="bg-white text-stone-900" value="FY2022">FY2022</option>
+                      <option className="bg-white text-stone-900" value="FY2021">FY2021</option>
                     </select>
                     <ChevronDown className="h-3 w-3 text-stone-400" />
                   </label>
