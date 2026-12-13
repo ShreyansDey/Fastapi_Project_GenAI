@@ -5,9 +5,11 @@ from __future__ import annotations
 from dataclasses import replace
 
 import httpx
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.database.models.document_chunk import DocumentChunk
 from app.retrieval.fusion import reciprocal_rank_fusion
 from app.retrieval.queries import (
     fetch_neighbor_chunks,
@@ -39,6 +41,18 @@ def embed_query(query: str) -> list[float]:
             config={"output_dimensionality": settings.OPENAI_EMBEDDING_DIMENSIONS},
         )
         return list(res.embeddings[0].values)  # type: ignore[index,arg-type]
+
+
+def _resolve_parent_text(session: Session, chunk_id: str) -> str | None:
+    """Return parent chunk text if `chunk_id` has a `parent_chunk_id`."""
+    parent_id = session.scalar(
+        select(DocumentChunk.parent_chunk_id).where(DocumentChunk.id == chunk_id)
+    )
+    if not parent_id:
+        return None
+    return session.scalar(
+        select(DocumentChunk.chunk_text).where(DocumentChunk.id == parent_id)
+    )
 
 
 def retrieve_passages(
@@ -77,6 +91,7 @@ def retrieve_passages(
     return [
         replace(
             chunk,
+            chunk_text=_resolve_parent_text(session, chunk.chunk_id) or chunk.chunk_text,
             neighbors=fetch_neighbor_chunks(
                 session,
                 document_id=chunk.document_id,
