@@ -13,11 +13,12 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Send, Loader2, ArrowUp, ChevronDown } from 'lucide-react';
+import { Send, Loader2, ArrowUp, ChevronDown, Columns2 } from 'lucide-react';
 import { api, type ChatMessageRecord, type CitationRecord } from '@/lib/api';
 import { CitationBadge } from '@/components/CitationBadge';
 import { SourceDrawer } from '@/components/SourceDrawer';
 import { FormattedMessage } from '@/components/chat/FormattedMessage';
+import { ComparisonModal } from '@/components/chat/ComparisonModal';
 import { env } from '@/lib/env';
 import { supabase } from '@/lib/supabase';
 import { Button } from '@/components/ui/button';
@@ -50,8 +51,10 @@ export function ChatWindow({ threadId, onMessageSent, onEnsureThread }: ChatWind
   const [input, setInput] = useState('');
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
   const [isStreaming, setIsStreaming] = useState(false);
+  const [streamingStatus, setStreamingStatus] = useState('Streaming response...');
   const [error, setError] = useState<string | null>(null);
   const [selectedCitation, setSelectedCitation] = useState<CitationRecord | null>(null);
+  const [compareOpen, setCompareOpen] = useState(false);
   const [selectedCompany, setSelectedCompany] = useState('NVIDIA');
   const [selectedFiling, setSelectedFiling] = useState('10-K');
   const [selectedYear, setSelectedYear] = useState('FY2025');
@@ -157,6 +160,7 @@ export function ChatWindow({ threadId, onMessageSent, onEnsureThread }: ChatWind
     setMessages([...nextMessages, assistantMsg]);
     setInput('');
     setIsStreaming(true);
+    setStreamingStatus('Thinking...');
 
     try {
       const { session } = (await supabase.auth.getSession()).data;
@@ -208,7 +212,17 @@ export function ChatWindow({ threadId, onMessageSent, onEnsureThread }: ChatWind
         buffer = lines.pop() ?? '';
 
         for (const line of lines) {
-          if (line.startsWith('0:')) {
+          if (line.startsWith('2:')) {
+            try {
+              const items = JSON.parse(line.slice(2)) as Array<{ type?: string; step?: string }>;
+              const statusItem = items.find((item) => item.type === 'status' && item.step);
+              if (statusItem?.step) {
+                setStreamingStatus(statusItem.step);
+              }
+            } catch {
+              // ignore
+            }
+          } else if (line.startsWith('0:')) {
             try {
               const tokenText = JSON.parse(line.slice(2)) as string;
               setMessages((prev) =>
@@ -471,7 +485,7 @@ export function ChatWindow({ threadId, onMessageSent, onEnsureThread }: ChatWind
         {isStreaming && (
           <div className="flex items-center gap-2 text-xs text-neutral-500">
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            <span>Streaming response...</span>
+            <span>{streamingStatus}</span>
           </div>
         )}
         <div ref={bottomRef} />
@@ -499,12 +513,27 @@ export function ChatWindow({ threadId, onMessageSent, onEnsureThread }: ChatWind
             <Button type="submit" disabled={isStreaming || !input.trim()} size="icon">
               <Send className="h-4 w-4" />
             </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              title="Compare companies side-by-side"
+              onClick={() => setCompareOpen(true)}
+            >
+              <Columns2 className="h-4 w-4" />
+            </Button>
           </div>
         </form>
       )}
       <SourceDrawer
         citation={selectedCitation}
         onClose={() => setSelectedCitation(null)}
+      />
+      <ComparisonModal
+        open={compareOpen}
+        onClose={() => setCompareOpen(false)}
+        threadId={threadId}
+        onEnsureThread={onEnsureThread}
       />
     </div>
   );
