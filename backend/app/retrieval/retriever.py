@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import uuid
 from dataclasses import replace
 
 import httpx
@@ -43,16 +44,17 @@ def embed_query(query: str) -> list[float]:
         return list(res.embeddings[0].values)  # type: ignore[index,arg-type]
 
 
-def _resolve_parent_text(session: Session, chunk_id: str) -> str | None:
+def _resolve_parent_text(session: Session, chunk_id: str | uuid.UUID) -> str | None:
     """Return parent chunk text if `chunk_id` has a `parent_chunk_id`."""
     parent_id = session.scalar(
         select(DocumentChunk.parent_chunk_id).where(DocumentChunk.id == chunk_id)
     )
-    if not parent_id:
+    if not isinstance(parent_id, (uuid.UUID, str)):
         return None
-    return session.scalar(
+    parent_text = session.scalar(
         select(DocumentChunk.chunk_text).where(DocumentChunk.id == parent_id)
     )
+    return parent_text if isinstance(parent_text, str) else None
 
 
 def retrieve_passages(
@@ -91,7 +93,7 @@ def retrieve_passages(
     return [
         replace(
             chunk,
-            chunk_text=_resolve_parent_text(session, chunk.chunk_id) or chunk.chunk_text,
+            chunk_text=_resolve_parent_text(session, chunk.id) or chunk.chunk_text,
             neighbors=fetch_neighbor_chunks(
                 session,
                 document_id=chunk.document_id,
