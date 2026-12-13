@@ -15,6 +15,7 @@ Technical details:
 import asyncio
 import json
 import logging
+import time
 from collections.abc import AsyncGenerator
 from datetime import UTC, datetime
 from typing import Annotated, Any
@@ -33,6 +34,7 @@ from app.database.models.chat_message import ChatMessage
 from app.database.models.chat_thread import ChatThread
 from app.database.models.message_citation import MessageCitation
 from app.database.session import async_session_factory, ensure_user_exists, get_db
+from app.observability.langfuse import trace_chat_turn
 from app.schemas.chat import (
     ChatMessageResponse,
     ChatStreamRequest,
@@ -245,9 +247,13 @@ async def chat_stream(
 
     async def event_generator() -> AsyncGenerator[str, None]:
         try:
+            yield f"2:{json.dumps([{'type': 'status', 'step': 'Searching filings & analyzing context...'}])}\n"
+            t0 = time.perf_counter()
             with Session(_sync_engine) as sync_db:
                 grounded = await run_grounded_agent(sync_db, user_text)
+            latency_ms = (time.perf_counter() - t0) * 1000.0
 
+            yield f"2:{json.dumps([{'type': 'status', 'step': 'Verifying citations...'}])}\n"
             words = grounded.answer.split(" ")
             for i, word in enumerate(words):
                 token = word if i == 0 else f" {word}"
@@ -277,6 +283,15 @@ async def chat_stream(
                         )
                     )
                 await session.commit()
+
+            await trace_chat_turn(
+                thread_id=str(thread.id),
+                user_id=str(current_user.id),
+                question=user_text,
+                answer=grounded.answer,
+                latency_ms=latency_ms,
+                citations_count=len(grounded.citations),
+            )
         except Exception as exc:
             logger.exception("Error during chat stream generation")
             yield f"0:{json.dumps(f'Error: {exc}')}\n"
